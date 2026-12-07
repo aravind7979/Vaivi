@@ -7,7 +7,7 @@ model = None
 def get_model():
     global model
     if model is None:
-        model = genai.GenerativeModel('gemini-2.5-flash-lite')
+        model = genai.GenerativeModel('gemini-3.5-flash-lite')
     return model
 
 def plan_task(processed_input, chat_history_text):

@@ -13,8 +13,8 @@ vision_model = None
 def get_models():
     global model, vision_model
     if model is None:
-        model = genai.GenerativeModel('gemini-2.5-flash-lite')
-        vision_model = genai.GenerativeModel('gemini-2.5-flash-lite')
+        model = genai.GenerativeModel('gemini-3.5-flash-lite')
+        vision_model = genai.GenerativeModel('gemini-3.5-flash-lite')
     return model, vision_model
 
 def route_and_answer(user_query: str, screenshot_base64: str, db_messages: list, long_term_memories: list = None):

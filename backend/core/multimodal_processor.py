@@ -26,7 +26,7 @@ def process_input(screenshot_base64: str = None, user_query: str = ""):
         img_data = base64.b64decode(screenshot_base64)
         img = Image.open(io.BytesIO(img_data))
         
-        vision_model = genai.GenerativeModel('gemini-2.5-flash-lite')
+        vision_model = genai.GenerativeModel('gemini-3.5-flash-lite')
         
         prompt = """
         Analyze this screenshot concisely.

@@ -44,8 +44,8 @@ if not GEMINI_API_KEY:
 
 genai.configure(api_key=GEMINI_API_KEY)
 
-vision_model = genai.GenerativeModel('gemini-2.5-flash-lite')
-text_model = genai.GenerativeModel('gemini-2.5-flash-lite')
+vision_model = genai.GenerativeModel('gemini-3.5-flash-lite')
+text_model = genai.GenerativeModel('gemini-3.5-flash-lite')
 
 @app.get("/api/health")
 async def health_check(db: Session = Depends(get_db)):
