@@ -470,17 +470,46 @@
         }
 
         .msg pre {
-            background: #000;
-            padding: 16px;
-            border-radius: 8px;
+            background: #0d0d0d;
+            padding: 14px;
+            border-radius: 0 0 8px 8px;
             overflow-x: auto;
-            margin: 12px 0;
+            margin: 0;
             font-size: 14px;
         }
+        .code-block {
+            margin: 12px 0;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .code-block-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #1b1b1b;
+            padding: 6px 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .copy-code-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .copy-code-btn:hover { color: var(--text); border-color: #666; }
+        .msg h1, .msg h2, .msg h3 { margin: 12px 0 6px 0; font-size: 1.05em; font-weight: 600; }
+        .msg ul, .msg ol { margin: 6px 0; padding-left: 22px; }
+        .msg li { margin: 3px 0; }
+        .msg a { color: #93c5fd; text-decoration: underline; }
         .msg code {
             font-family: monospace;
             background: var(--bg-hover);
-            padding: 2px 4px;
+            padding: 2px 5px;
             border-radius: 4px;
         }
         .msg pre code { background: transparent; padding: 0; }
@@ -792,7 +821,7 @@
         
         <!-- Web-Only Download Button -->
         <div id="downloadAppSection" style="display: none; padding: 15px; margin-top: auto;">
-            <a href="https://vaivi.vercel.app/download" target="_blank" style="display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; background: rgba(255,255,255,0.05); color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; border: 1px solid rgba(255,255,255,0.1); transition: background 0.2s;">
+            <a href="/download" target="_blank" style="display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; background: rgba(255,255,255,0.05); color: #fff; text-decoration: none; border-radius: 8px; font-size: 14px; border: 1px solid rgba(255,255,255,0.1); transition: background 0.2s;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                 Download Vaivi
             </a>
@@ -889,33 +918,35 @@
     </div>
 
     <div class="modal-overlay" id="settingsModal">
-        <div class="modal" style="width: 350px; padding: 0; overflow: hidden; position: relative;">
+        <div class="modal" style="width: 380px; padding: 0; overflow: hidden; position: relative;">
             <button class="modal-close" style="position: absolute; right: 16px; top: 16px; z-index: 10;" onclick="closeModals()">×</button>
             <div style="padding: 24px; display: flex; flex-direction: column; align-items: center; border-bottom: 1px solid var(--border-color); position: relative;">
-                <div style="color: var(--text-muted); font-size: 13px; margin-bottom: 24px;" id="profileEmail"></div>
+                <div style="color: var(--text-muted); font-size: 13px; margin-bottom: 16px;" id="profileEmail"></div>
                 
-                <div style="position: relative; width: 80px; height: 80px; margin-bottom: 16px;">
+                <div style="position: relative; width: 72px; height: 72px; margin-bottom: 12px;">
                     <img id="profileImageFull" src="" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: none;">
-                    <div id="profileImageFallback" style="width: 100%; height: 100%; border-radius: 50%; background: #ec4899; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; color: white;">?</div>
+                    <div id="profileImageFallback" style="width: 100%; height: 100%; border-radius: 50%; background: #ec4899; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: bold; color: white;">?</div>
                     
-                    <button onclick="document.getElementById('profilePicInput').click()" style="position: absolute; bottom: -4px; right: -4px; border-radius: 50%; background: var(--bg-sidebar); border: 1px solid var(--border-color); width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text); padding: 0; font-size: 12px; transition: background 0.2s;" title="Change profile photo">📷</button>
+                    <button onclick="document.getElementById('profilePicInput').click()" style="position: absolute; bottom: -4px; right: -4px; border-radius: 50%; background: var(--bg-sidebar); border: 1px solid var(--border-color); width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text); padding: 0; font-size: 12px;" title="Change profile photo">📷</button>
                     <input type="file" id="profilePicInput" accept="image/*" style="display: none;" onchange="handleProfilePic(event)">
                 </div>
                 
-                <h2 style="margin: 0; font-size: 20px; font-weight: 500;" id="profileName">Hi!</h2>
+                <h2 style="margin: 0; font-size: 18px; font-weight: 500;" id="profileName">Hi!</h2>
             </div>
             
-            <div style="padding: 12px 16px;">
-                <div style="padding: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer; border-radius: 8px; transition: background 0.2s;" onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background='transparent'" onclick="alert('Settings modal placeholder')">
-                    <span style="font-size: 18px;">⚙️</span> <span style="font-size: 14px; font-weight: 500;">Settings</span>
+            <div style="padding: 16px 20px;">
+                <label for="customInstructionsInput" style="display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">Custom Instructions</label>
+                <textarea id="customInstructionsInput" class="settings-textarea" style="height: 80px; margin-bottom: 10px;" placeholder="e.g., Answer concisely and explain code line by line..."></textarea>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <span id="settingsSavedNote" style="font-size: 12px; color: #22c55e; opacity: 0; transition: opacity 0.2s;">Saved!</span>
+                    <button onclick="saveCustomInstructions()" style="background: var(--primary); color: var(--primary-invert); border: none; border-radius: 8px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer;">Save</button>
                 </div>
-                <div style="padding: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer; border-radius: 8px; transition: background 0.2s;" onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background='transparent'" onclick="logout()">
-                    <span style="font-size: 18px;">🚪</span> <span style="font-size: 14px; font-weight: 500;">Sign out</span>
+                <div style="padding: 10px 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; border-radius: 8px; border-top: 1px solid var(--border-color); transition: background 0.2s;" onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background='transparent'" onclick="closeModals(); openShortcutsModal();">
+                    <span style="font-size: 16px;">⌨️</span> <span style="font-size: 14px; font-weight: 500;">Keyboard Shortcuts</span>
                 </div>
-            </div>
-            
-            <div style="padding: 16px; text-align: center; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border-color);">
-                Privacy Policy • Terms of Service
+                <div style="padding: 10px 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; border-radius: 8px; transition: background 0.2s;" onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background='transparent'" onclick="logout()">
+                    <span style="font-size: 16px;">🚪</span> <span style="font-size: 14px; font-weight: 500;">Sign out</span>
+                </div>
             </div>
         </div>
     </div>
@@ -1014,6 +1045,16 @@
                 }
                 
                 await loadChats();
+
+                if (window.__TAURI__ && window.__TAURI__.event) {
+                    window.__TAURI__.event.listen('vaivi-summoned', (event) => {
+                        if (event.payload && typeof event.payload === 'string' && event.payload.length > 0) {
+                            clearPreviews();
+                            attachBase64Screenshot(event.payload);
+                        }
+                        chatInput.focus();
+                    });
+                }
             } catch (err) {
                 console.error(err);
                 localStorage.removeItem('vaivi_access_token');
@@ -1022,8 +1063,16 @@
         }
 
         // --- Routing & Auth ---
-        function handleAuthClick() { window.location.href = 'auth.html'; }
+        function handleAuthClick() { window.location.href = window.__TAURI__ ? 'auth.html' : '/auth'; }
         function logout() { localStorage.removeItem('vaivi_access_token'); window.location.reload(); }
+
+        function saveCustomInstructions() {
+            const val = document.getElementById('customInstructionsInput').value.trim();
+            localStorage.setItem('vaivi_context', val);
+            const note = document.getElementById('settingsSavedNote');
+            note.style.opacity = '1';
+            setTimeout(() => { note.style.opacity = '0'; }, 1500);
+        }
 
         // --- Modals & Sidebar ---
         document.getElementById('hamburgerBtn').addEventListener('click', () => sidebar.classList.toggle('open'));
@@ -1045,7 +1094,10 @@
             // Instruction saving removed
         }
         function openShortcutsModal() { document.getElementById('shortcutsModal').style.display = 'flex'; }
-        function openInstructionsModal() { document.getElementById('settingsModal').style.display = 'flex'; }
+        function openInstructionsModal() {
+            document.getElementById('customInstructionsInput').value = localStorage.getItem('vaivi_context') || '';
+            document.getElementById('settingsModal').style.display = 'flex';
+        }
         authIcon.addEventListener('click', openInstructionsModal);
 
         // --- Left Dashboard: Search & Chats ---
@@ -1169,6 +1221,26 @@
             filePreviews.appendChild(el);
         }
 
+        function attachBase64Screenshot(base64Str) {
+            const cleanBase64 = base64Str.includes(',') ? base64Str.split(',')[1] : base64Str;
+            const byteString = atob(cleanBase64);
+            const ab = new ArrayBuffer(byteString.length);
+            const ia = new Uint8Array(ab);
+            for (let i = 0; i < byteString.length; i++) ia[i] = byteString.charCodeAt(i);
+            const blob = new Blob([ab], { type: 'image/png' });
+
+            selectedFiles.push(new File([blob], "screen_capture.png", { type: "image/png" }));
+            const idx = selectedFiles.length - 1;
+            const el = document.createElement('div');
+            el.className = 'preview-item';
+            el.style.display = 'block';
+            el.innerHTML = `<img src="${URL.createObjectURL(blob)}">
+                            <button class="preview-remove" onclick="removeFile(${idx}, this.parentElement)">×</button>`;
+            filePreviews.appendChild(el);
+            document.getElementById("shareScreenBtn").classList.add('active-share');
+            isScreenShared = true;
+        }
+
         // --- Screen Sharing (Cross-Platform) ---
         document.getElementById("shareScreenBtn").addEventListener('click', async () => {
             if (isScreenShared) {
@@ -1197,31 +1269,15 @@
                     return;
                 }
 
-                // If Tauri exists and it's not a standard browser...
+                // Native Tauri desktop screenshot (returns base64 PNG string)
                 if (window.__TAURI__ && window.__TAURI__.core) {
                     try {
                         const res = await window.__TAURI__.core.invoke("capture_screen");
-                        // For Android base64 outputs OR Desktop Rust outputs
-                        const byteString = atob(res.base64 || res); 
-                        const ab = new ArrayBuffer(byteString.length);
-                        const ia = new Uint8Array(ab);
-                        for (let i = 0; i < byteString.length; i++) ia[i] = byteString.charCodeAt(i);
-                        const blob = new Blob([ab], {type: 'image/png'});
-                        
-                        selectedFiles.push(new File([blob], "screen_capture.png", {type: "image/png"}));
-                        const el = document.createElement('div');
-                        el.className = 'preview-item';
-                        el.style.display = 'block';
-                        el.innerHTML = `<img src="${URL.createObjectURL(blob)}">
-                                        <button class="preview-remove" onclick="removeFile(${selectedFiles.length - 1}, this.parentElement)">×</button>`;
-                        filePreviews.appendChild(el);
-                        
-                        document.getElementById("shareScreenBtn").classList.add('active-share');
-                        isScreenShared = true;
-                        
-                        return; // Successfully used native intercept
+                        const payload = (res && typeof res === 'object' && res.base64) ? res.base64 : res;
+                        attachBase64Screenshot(payload);
+                        return;
                     } catch (nativeErr) {
-                        console.warn("Native Screen Capture Failed/Not Implemented:", nativeErr);
+                        console.warn("Native Screen Capture Failed:", nativeErr);
                     }
                 }
 
@@ -1347,16 +1403,60 @@
             window.speechSynthesis.speak(utterance);
         }
 
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function copyCodeBlock(btn) {
+            const codeEl = btn.closest('.code-block').querySelector('pre code');
+            if (!codeEl) return;
+            navigator.clipboard.writeText(codeEl.innerText);
+            const orig = btn.innerText;
+            btn.innerText = 'Copied';
+            setTimeout(() => { btn.innerText = orig; }, 1200);
+        }
+
+        function renderMarkdown(text) {
+            const codeBlocks = [];
+            // Extract fenced code blocks first before escaping/inline formatting
+            let safe = text.replace(/```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+                const idx = codeBlocks.length;
+                const label = escapeHtml(lang || 'code');
+                codeBlocks.push(
+                    `<div class="code-block">` +
+                    `<div class="code-block-header"><span>${label}</span><button type="button" class="copy-code-btn" onclick="copyCodeBlock(this)">Copy</button></div>` +
+                    `<pre><code>${escapeHtml(code.replace(/\n$/, ''))}</code></pre></div>`
+                );
+                return `\u0000CODEBLOCK_${idx}\u0000`;
+            });
+
+            safe = escapeHtml(safe);
+            safe = safe
+                .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+                .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+                .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                .replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*([^\*\n]+)\*/g, '<em>$1</em>')
+                .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
+                .replace(/\n/g, '<br>');
+
+            codeBlocks.forEach((html, idx) => {
+                safe = safe.replace(`\u0000CODEBLOCK_${idx}\u0000`, html);
+            });
+            return safe;
+        }
+
         function addMessageToUI(text, role, msgId = null) {
             const row = document.createElement('div');
             row.className = `msg-row ${role}`;
             row.id = msgId || 'msg-' + Math.random().toString(36).substring(7);
-            
-            let formattedText = text
-                .replace(/```(?:html|css|js|javascript|python)?\n([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
-                .replace(/`([^`]+)`/g, '<code>$1</code>')
-                .replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>')
-                .replace(/\n/g, '<br>');
+            const formattedText = renderMarkdown(text);
 
             row.innerHTML = `<div class="msg" id="content-${row.id}">${formattedText}</div>`;
             messagesWrapper.appendChild(row);
@@ -1367,6 +1467,15 @@
             if(chatSearchContainer.style.display === 'flex' && chatSearchInput.value.trim().length >= 2) {
                 performChatSearch(chatSearchInput.value);
             }
+            return row;
+        }
+
+        function updateMessageContent(row, text) {
+            const contentDiv = row.querySelector('.msg');
+            const formattedText = renderMarkdown(text);
+            contentDiv.innerHTML = formattedText;
+            originalChatHTMLMap.set(row.id, formattedText);
+            scrollToBottom();
         }
 
         // --- Chat Keyword Searching & Highlighting ---
@@ -1475,7 +1584,20 @@
 
         function scrollToBottom() { const ca = document.getElementById('chatArea'); ca.scrollTop = ca.scrollHeight; }
 
-        let queryCounter = 0;
+        async function refreshActiveTitleIfNeeded() {
+            const activeItem = document.querySelector('.chat-item.active');
+            if (!activeItem || activeItem.innerText.trim() === "New Chat") {
+                await loadChats();
+                const updated = document.querySelector('.chat-item.active');
+                if (updated) document.getElementById('headerTitle').innerText = updated.innerText;
+                setTimeout(async () => {
+                    await loadChats();
+                    const delayed = document.querySelector('.chat-item.active');
+                    if (delayed) document.getElementById('headerTitle').innerText = delayed.innerText;
+                }, 1500);
+            }
+        }
+
         async function handleSend() {
             const query = chatInput.value.trim();
             const validFiles = selectedFiles.filter(f => f !== null);
@@ -1483,84 +1605,87 @@
             if (!query && !isScreenShared && validFiles.length === 0) return;
 
             if (!currentChatId) {
-                const title = "New Chat";
-                await createNewChat(title);
+                await createNewChat("New Chat");
             } else {
                 emptyState.style.display = 'none';
             }
 
             if (query) addMessageToUI(query, "user");
+            else if (isScreenShared || validFiles.length > 0) addMessageToUI("[Shared screen]", "user");
             chatInput.value = ""; finalDictationText = ""; chatInput.style.height = '24px';
             document.getElementById('typingIndicator').style.display = "block";
             document.getElementById('sendBtn').disabled = true;
             scrollToBottom();
 
-            // Custom Instructions injected
             const context = localStorage.getItem('vaivi_context') || '';
 
             try {
+                const formData = new FormData();
+                formData.append("query", query);
+                formData.append("chat_id", currentChatId);
+                if (context) formData.append("context", context);
+
+                validFiles.forEach(f => formData.append("files", f));
+
+                if (window.VaiviNative && latestNativeScreenFrameBase64) {
+                    const arr = latestNativeScreenFrameBase64.split(',');
+                    const bstr = atob(arr[1]);
+                    const u8arr = new Uint8Array(bstr.length);
+                    for (let i = 0; i < bstr.length; i++) u8arr[i] = bstr.charCodeAt(i);
+                    formData.append("files", new Blob([u8arr], { type: "image/jpeg" }), "native_screen.jpg");
+                } else if (isScreenShared && screenStream) {
+                    const captureCanvas = document.getElementById("captureCanvas");
+                    const ctx = captureCanvas.getContext("2d");
+                    captureCanvas.width = screenVideoObj.videoWidth;
+                    captureCanvas.height = screenVideoObj.videoHeight;
+                    ctx.drawImage(screenVideoObj, 0, 0, captureCanvas.width, captureCanvas.height);
+                    const blob = await new Promise(resolve => captureCanvas.toBlob(resolve, 'image/jpeg', 0.8));
+                    formData.append("files", blob, "screen.jpg");
+                }
+
+                const hadMedia = isScreenShared || validFiles.length > 0;
+                if (hadMedia) {
+                    clearPreviews();
+                    if (isScreenShared) document.getElementById("shareScreenBtn").click();
+                }
+
+                const res = await fetch(`${API_BASE}/api/chat/stream`, {
+                    method: "POST",
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+                if (!res.ok) throw new Error(await res.text());
+
+                document.getElementById('typingIndicator').style.display = "none";
+                const aiRow = addMessageToUI("", "ai");
                 let responseText = "";
 
-                if (isScreenShared || validFiles.length > 0) {
-                    const formData = new FormData();
-                    if (query) formData.append("query", query + " " + context);
-                    formData.append("chat_id", currentChatId);
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder("utf-8");
+                let buffer = "";
 
-                    validFiles.forEach(f => formData.append("files", f));
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    buffer += decoder.decode(value, { stream: true });
+                    const events = buffer.split("\n\n");
+                    buffer = events.pop() || "";
 
-                    if(window.VaiviNative && latestNativeScreenFrameBase64) {
-                        // Native Android Base64 Data URI
-                        const arr = latestNativeScreenFrameBase64.split(',');
-                        const bstr = atob(arr[1]);
-                        const n = bstr.length;
-                        const u8arr = new Uint8Array(n);
-                        for(let i = 0; i < n; i++) u8arr[i] = bstr.charCodeAt(i);
-                        const blob = new Blob([u8arr], {type: "image/jpeg"});
-                        formData.append("files", blob, "native_screen.jpg");
-                    } else if(isScreenShared && screenStream) { // WebRTC specific
-                        const captureCanvas = document.getElementById("captureCanvas");
-                        const ctx = captureCanvas.getContext("2d");
-                        captureCanvas.width = screenVideoObj.videoWidth;
-                        captureCanvas.height = screenVideoObj.videoHeight;
-                        ctx.drawImage(screenVideoObj, 0, 0, captureCanvas.width, captureCanvas.height);
-                        const blob = await new Promise(resolve => captureCanvas.toBlob(resolve, 'image/jpeg', 0.8));
-                        formData.append("files", blob, "screen.jpg");
+                    for (const evt of events) {
+                        const line = evt.trim();
+                        if (!line.startsWith("data:")) continue;
+                        try {
+                            const payload = JSON.parse(line.slice(5).trim());
+                            if (payload.token) {
+                                responseText += payload.token;
+                                updateMessageContent(aiRow, responseText);
+                            }
+                        } catch (_) {}
                     }
-
-                    const res = await fetch(`${API_BASE}/api/chat-with-media`, {
-                        method: "POST", headers: { 'Authorization': `Bearer ${token}` }, body: formData
-                    });
-                    if (!res.ok) throw new Error(await res.text());
-                    const data = await res.json();
-                    responseText = data.response;
-                    
-                    clearPreviews();
-                    if(isScreenShared) document.getElementById("shareScreenBtn").click(); // reset native lock
-                } else {
-                    const res = await fetch(`${API_BASE}/api/ask`, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-                        body: JSON.stringify({ query: query, chat_id: currentChatId, context: context })
-                    });
-                    if (!res.ok) throw new Error(await res.text());
-                    const data = await res.json();
-                    responseText = data.response;
                 }
 
-                addMessageToUI(responseText, "ai");
-                
-                if(isLiveMode && responseText) liveSpeak(responseText);
-                
-                // Refresh chats list to get the new AI-generated title if it was a new chat
-                if (queryCounter === 0) {
-                    await loadChats();
-                }
-
-                // --- ADMOB POST-TASK TRIGGER ---
-                queryCounter++;
-                if (queryCounter % 3 === 0 && window.__TAURI__ && window.__TAURI__.core) {
-                    try { await window.__TAURI__.core.invoke("showAd"); } catch (e) { console.log("Ad skipped:", e); }
-                }
+                if (isLiveMode && responseText) liveSpeak(responseText);
+                await refreshActiveTitleIfNeeded();
 
             } catch (err) {
                 console.error(err);

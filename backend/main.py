@@ -1,23 +1,26 @@
 import os
+import io
+import json
+import time
+import base64
+from datetime import timedelta
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
 import google.generativeai as genai
 from dotenv import load_dotenv
 from PIL import Image
-import io
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-from datetime import timedelta
 
 from database import engine, get_db
 import models
 import auth
-from core.orchestrator import route_and_answer
+from core.orchestrator import route_and_answer, route_and_answer_stream
 from core.memory import get_recent_memory, save_message, get_long_term_memories
 from tasks import generate_chat_title_task, extract_memory_task
-import time
 
 # Feature flag for local title generation
 ENABLE_LOCAL_TITLE_GENERATION = True
@@ -27,10 +30,13 @@ load_dotenv()
 
 app = FastAPI(title="Vaivi AI Backend")
 
-# 🔥 CORS (IMPORTANT for frontend later)
+# CORS configuration (defaults to permissive for desktop/local dev; set CORS_ORIGINS in prod if restricting)
+cors_origins_env = os.getenv("CORS_ORIGINS", "")
+allow_origins = [o.strip() for o in cors_origins_env.split(",") if o.strip()] or ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # You can restrict later (e.g., Vercel domain)
+    allow_origins=allow_origins,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -165,8 +171,20 @@ async def delete_chat(chat_id: int, db: Session = Depends(get_db), current_user:
     db.commit()
     return {"status": "deleted"}
 
-# --- AI Endpoints (Refactored to Copilot Orchestrator) ---
-from core.orchestrator import route_and_answer
+# --- AI Endpoints ---
+def _maybe_queue_title(chat, query_text: str):
+    if ENABLE_LOCAL_TITLE_GENERATION and chat and chat.title == "New Chat" and query_text and query_text.strip():
+        try:
+            generate_chat_title_task.delay(chat.id, query_text)
+        except Exception as e:
+            print(f"Title generation queuing failed: {e}")
+
+def _maybe_queue_memory(user_id: int, query_text: str):
+    if query_text and query_text.strip():
+        try:
+            extract_memory_task.delay(user_id, query_text)
+        except Exception as e:
+            print(f"Memory extraction queuing failed: {e}")
 
 @app.post("/api/ask")
 async def ask_assistant(request: AskRequest, db: Session = Depends(get_db), current_user: models.User = Depends(auth.get_current_user)):
@@ -174,47 +192,28 @@ async def ask_assistant(request: AskRequest, db: Session = Depends(get_db), curr
         raise HTTPException(status_code=500, detail="Gemini API Key missing")
 
     chat = None
+    recent_msgs = []
     if request.chat_id:
         chat = db.query(models.Chat)\
             .filter(models.Chat.id == request.chat_id, models.Chat.user_id == current_user.id)\
             .first()
-
-    recent_msgs = []
-    if chat:
-        db.add(models.Message(chat_id=chat.id, role="user", content=request.query))
-        db.commit()
-        
-        # Local Title Generation (Asynchronous via Celery)
-        if ENABLE_LOCAL_TITLE_GENERATION and chat.title == "New Chat" and len(request.query.strip()) > 0:
-            try:
-                generate_chat_title_task.delay(chat.id, request.query)
-            except Exception as e:
-                print(f"Title generation queuing failed: {e}")
-                
-        recent_msgs = db.query(models.Message)\
-            .filter(models.Message.chat_id == chat.id)\
-            .order_by(models.Message.created_at.asc())\
-            .limit(10)\
-            .all()
+        if chat:
+            recent_msgs = get_recent_memory(db, chat.id, current_user.id, limit=10)
+            save_message(db, chat.id, current_user.id, "user", request.query)
+            _maybe_queue_title(chat, request.query)
 
     try:
-        # Long-Term Memory (Hybrid Retrieval)
         ltm = get_long_term_memories(db, current_user.id, request.query)
-        
-        # Pass to the Orchestrator
+        if request.context and request.context.strip():
+            ltm = [f"User custom instruction: {request.context.strip()}"] + ltm
+
         result = route_and_answer(request.query, screenshot_base64=None, db_messages=recent_msgs, long_term_memories=ltm)
         ai_text = result["response"]
 
         if chat:
-            db.add(models.Message(chat_id=chat.id, role="ai", content=ai_text))
-            db.commit()
+            save_message(db, chat.id, current_user.id, "ai", ai_text)
 
-        # Extract memory asynchronously via Celery
-        try:
-            extract_memory_task.delay(current_user.id, request.query)
-        except Exception as e:
-            print(f"Memory extraction queuing failed: {e}")
-
+        _maybe_queue_memory(current_user.id, request.query)
         return {"response": ai_text, "debug_metrics": result.get("debug_metrics")}
 
     except Exception as e:
@@ -233,58 +232,91 @@ async def chat_with_media(
 
     try:
         chat = None
+        recent_msgs = []
         if chat_id:
             chat = db.query(models.Chat)\
                 .filter(models.Chat.id == chat_id, models.Chat.user_id == current_user.id)\
                 .first()
+            if chat:
+                recent_msgs = get_recent_memory(db, chat.id, current_user.id, limit=10)
+                if query:
+                    save_message(db, chat.id, current_user.id, "user", f"[Screen Context] {query}")
+                    _maybe_queue_title(chat, query)
 
-            if chat and query:
-                db.add(models.Message(chat_id=chat.id, role="user", content=f"[Screen Context] {query}"))
-                db.commit()
-                
-                # Local Title Generation (Asynchronous via Celery)
-                if ENABLE_LOCAL_TITLE_GENERATION and chat.title == "New Chat" and len(query.strip()) > 0:
-                    try:
-                        generate_chat_title_task.delay(chat.id, query)
-                    except Exception as e:
-                        print(f"Title generation queuing failed: {e}")
-
-        recent_msgs = []
-        if chat:
-            recent_msgs = db.query(models.Message)\
-                .filter(models.Message.chat_id == chat.id)\
-                .order_by(models.Message.created_at.asc())\
-                .limit(10)\
-                .all()
-
-        # Extract strictly first file as base64 string
         screenshot_base64 = None
         if files:
             image_bytes = await files[0].read()
-            import base64
             screenshot_base64 = base64.b64encode(image_bytes).decode('utf-8')
 
-        # Long-Term Memory (Hybrid Retrieval)
         ltm = get_long_term_memories(db, current_user.id, query)
-
         result = route_and_answer(query or "Analyze this screen", screenshot_base64=screenshot_base64, db_messages=recent_msgs, long_term_memories=ltm)
         ai_text = result["response"]
 
         if chat:
-            db.add(models.Message(chat_id=chat.id, role="ai", content=ai_text))
-            db.commit()
-            
-        # Extract memory asynchronously via Celery
-        if query:
-            try:
-                extract_memory_task.delay(current_user.id, query)
-            except Exception as e:
-                print(f"Memory extraction queuing failed: {e}")
+            save_message(db, chat.id, current_user.id, "ai", ai_text)
 
+        _maybe_queue_memory(current_user.id, query)
         return {"response": ai_text, "debug_metrics": result.get("debug_metrics")}
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/chat/stream")
+async def chat_stream(
+    files: list[UploadFile] | None = File(None),
+    query: str = Form(""),
+    chat_id: int | None = Form(None),
+    context: str = Form(""),
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_user)
+):
+    if not GEMINI_API_KEY:
+        raise HTTPException(status_code=500, detail="Gemini API Key missing")
+
+    chat = None
+    recent_msgs = []
+    if chat_id:
+        chat = db.query(models.Chat)\
+            .filter(models.Chat.id == chat_id, models.Chat.user_id == current_user.id)\
+            .first()
+        if chat:
+            recent_msgs = get_recent_memory(db, chat.id, current_user.id, limit=10)
+            user_content = f"[Screen Context] {query}" if (files and query) else (query or "[Screen Context]")
+            save_message(db, chat.id, current_user.id, "user", user_content)
+            _maybe_queue_title(chat, query or "Screen Analysis")
+
+    screenshot_base64 = None
+    if files:
+        image_bytes = await files[0].read()
+        if image_bytes:
+            screenshot_base64 = base64.b64encode(image_bytes).decode('utf-8')
+
+    effective_query = query.strip() or "Analyze what is on my screen and help me."
+    ltm = get_long_term_memories(db, current_user.id, effective_query)
+    if context and context.strip():
+        ltm = [f"User custom instruction: {context.strip()}"] + ltm
+
+    def event_generator():
+        full_response = ""
+        debug_metrics = {}
+        for event in route_and_answer_stream(effective_query, screenshot_base64=screenshot_base64, db_messages=recent_msgs, long_term_memories=ltm):
+            if event["type"] == "token":
+                yield f"data: {json.dumps({'token': event['text']})}\n\n"
+            elif event["type"] == "done":
+                full_response = event["full_response"]
+                debug_metrics = event.get("debug_metrics", {})
+
+        if chat and full_response:
+            save_message(db, chat.id, current_user.id, "ai", full_response)
+        _maybe_queue_memory(current_user.id, query)
+
+        yield f"data: {json.dumps({'done': True, 'debug_metrics': debug_metrics})}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    )
 
 @app.post("/api/query")
 async def unified_copilot_query(

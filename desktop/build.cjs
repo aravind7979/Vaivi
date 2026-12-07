@@ -2,8 +2,12 @@ const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-process.env.TAURI_SIGNING_PRIVATE_KEY = "dW50cnVzdGVkIGNvbW1lbnQ6IHJzaWduIGVuY3J5cHRlZCBzZWNyZXQga2V5ClJXUlRZMEl5RC8rM2lkSDVkTVBUeGlPczdHV2FKcHg0WkdsQWJhTVJybm42dFI5MWtEZ0FBQkFBQUFBQUFBQUFBQUlBQUFBQXNYTHRObjZwOEhLMFFKcmFNallzbm03Rlo3WEtKOFdiWFZ2aGR3Y3Y1aXZmY2UwOEk2d001ZVlLbUNUUkU2eGpSc09tUGpxWDZqbTFwWEJSMklSaGd3dkF2VjE2YklLRksrdzVBWjZlcyt5RExVd0xkNFFDZStlTnkzK2NYWUV5QWpqMXMxMUhkREE9Cg==";
-process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "";
+if (!process.env.TAURI_SIGNING_PRIVATE_KEY) {
+  console.error("❌ Missing TAURI_SIGNING_PRIVATE_KEY environment variable.");
+  console.error("Set TAURI_SIGNING_PRIVATE_KEY in your environment or GitHub Actions Secrets before building.");
+  process.exit(1);
+}
+process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD = process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || "";
 
 try {
   console.log("Starting Tauri build...");

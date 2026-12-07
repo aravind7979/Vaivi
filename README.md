@@ -175,3 +175,10 @@ VAIVI is not just a chatbot—it is a **real-time AI interaction system** that i
 * Scalable backend infrastructure
 
 This represents a shift toward **context-aware AI systems embedded directly into user workflows**.
+
+---
+
+## 🔐 Code Signing & License
+
+* **License**: [MIT License](LICENSE)
+* **Windows Code Signing**: Free code signing for official GitHub Releases is planned/provided via [SignPath.io](https://signpath.io/), using a certificate issued by the **SignPath Foundation**. All release binaries are built exclusively on GitHub-hosted runners directly from this repository.

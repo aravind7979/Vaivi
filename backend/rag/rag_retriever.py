@@ -109,13 +109,23 @@ class RAGRetriever:
 
             query_filter = qmodels.Filter(must=must_conditions) if must_conditions else None
 
-            search_results = self.client.search(
-                collection_name=COLLECTION_NAME,
-                query_vector=query_embedding[0].tolist(),
-                limit=top_k,
-                query_filter=query_filter,
-                with_payload=True
-            )
+            if hasattr(self.client, "query_points"):
+                response = self.client.query_points(
+                    collection_name=COLLECTION_NAME,
+                    query=query_embedding[0].tolist(),
+                    limit=top_k,
+                    query_filter=query_filter,
+                    with_payload=True
+                )
+                search_results = response.points
+            else:
+                search_results = self.client.search(
+                    collection_name=COLLECTION_NAME,
+                    query_vector=query_embedding[0].tolist(),
+                    limit=top_k,
+                    query_filter=query_filter,
+                    with_payload=True
+                )
             
             results = []
             for hit in search_results:

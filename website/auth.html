@@ -241,7 +241,7 @@
                 if (isLogin) {
                     // Store token and redirect
                     localStorage.setItem('vaivi_access_token', data.access_token);
-                    window.location.href = "index.html";
+                    window.location.href = window.__TAURI__ ? "index.html" : "/";
                 } else {
                     // Signup done, show success and switch to login
                     successMsg.style.display = 'block';

@@ -30,7 +30,25 @@ jobs:
 
       - name: Build and sign Tauri desktop installer
         working-directory: desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: node build.cjs
+
+      - name: Upload unsigned installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vaivi-windows-installer
+          path: |
+            desktop/src-tauri/target/release/bundle/nsis/Vaivi_*_x64-setup.exe
+            desktop/src-tauri/target/release/bundle/nsis/Vaivi_*_x64-setup.exe.sig
+            desktop/latest.json
+
+      # Once approved by SignPath Foundation (https://signpath.org):
+      # 1. Set secrets.SIGNPATH_API_TOKEN and vars.SIGNPATH_ORGANIZATION_ID
+      # 2. Submit the uploaded artifact via signpath/github-action-submit-signing-request@v3
+      # 3. Re-sign the Authenticode-signed .exe with `npx @tauri-apps/cli signer sign` for latest.json
+      # 4. Attach the SignPath-signed .exe to the GitHub Release below.
 
       - name: Read app version
         id: version

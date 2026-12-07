@@ -179,36 +179,40 @@
     </div>
 
     <header>
-        <a href="index.html" class="logo">
+        <a href="/" class="logo">
             <div class="status-dot"></div>
             Vaivi
         </a>
         <nav>
-            <a href="index.html">Web App</a>
-            <a href="download.html">Downloads</a>
+            <a href="/">Web App</a>
+            <a href="/download">Downloads</a>
         </nav>
     </header>
 
     <div class="download-box">
         <h1>Download Vaivi</h1>
-        <p>Get the native application for the best screen-understanding experience.</p>
+        <p>Get the Windows desktop app for global <strong>Alt+V</strong> instant screen capture across any workspace.</p>
 
         <button class="btn btn-primary" id="download-btn">
             <span class="icon">⬇️</span> Download for Windows
         </button>
 
-        <button class="btn btn-outline" onclick="alert('Android APK download starting...')">
-            <span class="icon">📱</span> Download Android APK
-        </button>
+        <a href="/" class="btn btn-outline" style="text-decoration: none; box-sizing: border-box;">
+            <span class="icon">🌐</span> Open Web App Instead
+        </a>
 
         <div class="os-info" id="os-info">Checking your OS...</div>
+        <div class="os-info" style="font-size: 12px; margin-top: 12px; opacity: 0.8; line-height: 1.5;">
+            Open-source desktop build via <a href="https://github.com/aravind7979/Vaivi/releases" target="_blank" style="color: #a5b4fc;">GitHub Releases</a> (v0.1.4).<br>
+            Free code signing provided by <a href="https://signpath.org" target="_blank" style="color: #a5b4fc;">SignPath Foundation</a>.
+        </div>
     </div>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             const btn = document.getElementById("download-btn");
             const osInfo = document.getElementById("os-info");
 
-            const DOWNLOAD_URL = "https://github.com/aravind7979/Vaivi/releases/download/v0.1.3/Vaivi_0.1.3_x64-setup.exe";
+            const DOWNLOAD_URL = "https://github.com/aravind7979/Vaivi/releases/download/v0.1.4/Vaivi_0.1.4_x64-setup.exe";
 
             const userAgent = navigator.userAgent.toLowerCase();
             let platform = "Unknown";
@@ -224,19 +228,21 @@
                 btn.onclick = () => {
                     window.location.href = DOWNLOAD_URL;
                 };
-                osInfo.textContent = "Recommended: Vaivi Desktop for Windows 10/11";
+                osInfo.textContent = "Recommended: Vaivi Desktop for Windows 10/11 (x64)";
             }
             else if (platform === "Android") {
-                btn.innerHTML = '<span class="icon">📱</span> Get it on Play Store';
-                btn.onclick = () => alert("Opening Play Store...");
-                osInfo.textContent = "You're on Android! Use our native mobile app.";
-            }
-            else {
-                btn.innerHTML = '<span class="icon">⬇️</span> Download App';
+                btn.innerHTML = '<span class="icon">⬇️</span> Download Windows Installer (.exe)';
                 btn.onclick = () => {
                     window.location.href = DOWNLOAD_URL;
                 };
-                osInfo.textContent = `Looks like you're on ${platform}. Currently optimized for Windows.`;
+                osInfo.textContent = "You're on Android — use the Web App above while the native APK is in development.";
+            }
+            else {
+                btn.innerHTML = '<span class="icon">⬇️</span> Download Windows Installer (.exe)';
+                btn.onclick = () => {
+                    window.location.href = DOWNLOAD_URL;
+                };
+                osInfo.textContent = `Detected ${platform}. Desktop installer targets Windows; use the Web App on ${platform}.`;
             }
         });
     </script>

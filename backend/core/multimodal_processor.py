@@ -1,47 +1,44 @@
-import google.generativeai as genai
 import base64
 import io
 from PIL import Image
 
+MAX_IMAGE_DIM = 1920
+
 def process_input(screenshot_base64: str = None, user_query: str = ""):
     """
-    Separates perception from reasoning.
-    Extracts structured knowledge (OCR, summaries) from the screen.
+    Normalizes and resizes incoming visual context without making a redundant
+    pre-pass LLM call, passing the image directly to the reasoning model.
     """
     result = {
         "screen_text": "",
         "screen_summary": "",
         "ui_elements": [],
-        "user_query": user_query
+        "user_query": user_query or "",
+        "pil_images": []
     }
 
     if not screenshot_base64:
         return result
 
+    # Support lists of PIL images passed by /api/query
+    if isinstance(screenshot_base64, list):
+        result["pil_images"] = screenshot_base64
+        return result
+
     try:
-        # Decode base64 
         if "," in screenshot_base64:
-            screenshot_base64 = screenshot_base64.split(",")[1]
-            
+            screenshot_base64 = screenshot_base64.split(",", 1)[1]
+
         img_data = base64.b64decode(screenshot_base64)
         img = Image.open(io.BytesIO(img_data))
-        
-        vision_model = genai.GenerativeModel('gemini-3.5-flash-lite')
-        
-        prompt = """
-        Analyze this screenshot concisely.
-        1. Summarize what is on the screen (context).
-        2. Extract any important readable text, code, or terminal output.
-        3. List key UI elements (buttons, menus, errors).
-        """
-        
-        response = vision_model.generate_content([prompt, img])
-        result["screen_summary"] = response.text
-        
-        # We store the raw base64 as well in case the orchestrator needs to pass it to the final LLM
+
+        # Downscale oversized 4K/retina screenshots to reduce latency while preserving text clarity
+        if max(img.size) > MAX_IMAGE_DIM:
+            img.thumbnail((MAX_IMAGE_DIM, MAX_IMAGE_DIM), Image.Resampling.LANCZOS)
+
         result["screenshot_base64"] = screenshot_base64
-        
+        result["pil_images"] = [img]
     except Exception as e:
-        print(f"Vision processing error: {e}")
-        
+        print(f"Vision input normalization error: {e}")
+
     return result

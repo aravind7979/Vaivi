@@ -10,25 +10,31 @@ use tauri_plugin_updater::UpdaterExt;
 #[cfg(not(target_os = "android"))]
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
+#[cfg(not(target_os = "android"))]
+fn capture_primary_screen_base64() -> Result<String, String> {
+    use base64::Engine;
+    use screenshots::Screen;
+    use std::io::Cursor;
+
+    let screens = Screen::all().map_err(|e| e.to_string())?;
+    let screen = screens.get(0).ok_or("No screen found")?;
+    let image = screen.capture().map_err(|e| e.to_string())?;
+
+    let mut buffer = Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgba8(image)
+        .write_to(&mut buffer, image::ImageOutputFormat::Png)
+        .map_err(|e| e.to_string())?;
+
+    Ok(base64::engine::general_purpose::STANDARD.encode(buffer.into_inner()))
+}
+
 #[tauri::command]
-async fn capture_screen() -> Result<Vec<u8>, String> {
+async fn capture_screen() -> Result<String, String> {
     #[cfg(not(target_os = "android"))]
     {
-        use screenshots::Screen;
-        use std::io::Cursor;
-        let screens = Screen::all().map_err(|e| e.to_string())?;
-        let screen = screens.get(0).ok_or("No screen found")?;
-
-        let image = screen.capture().map_err(|e| e.to_string())?;
-
-        let mut buffer = Cursor::new(Vec::new());
-        image::DynamicImage::ImageRgba8(image)
-            .write_to(&mut buffer, image::ImageOutputFormat::Png)
-            .map_err(|e| e.to_string())?;
-
-        return Ok(buffer.into_inner());
+        return capture_primary_screen_base64();
     }
-    
+
     #[cfg(target_os = "android")]
     {
         return Err("Android screen capture requires native Kotlin MediaProjection logic.".to_string());
@@ -76,9 +82,12 @@ pub fn run() {
                                     if is_visible && is_focused {
                                         let _ = window.hide();
                                     } else {
+                                        // Capture screen before showing Vaivi so our own window doesn't cover the workspace
+                                        let captured = capture_primary_screen_base64().unwrap_or_default();
                                         let _ = window.unminimize();
                                         let _ = window.show();
                                         let _ = window.set_focus();
+                                        let _ = window.emit("vaivi-summoned", captured);
                                     }
                                 }
                             }
