@@ -1,6 +1,6 @@
 import httpx
 
-client = httpx.Client(base_url="http://51.21.31.101:8000")
+client = httpx.Client(base_url="http://65.1.177.3")
 
 print("Signing up...")
 client.post("/api/signup", json={"email": "newuser1_aws@test.com", "password": "password"})

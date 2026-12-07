@@ -8,6 +8,12 @@ load_dotenv()
 # Read the database URL from .env, fallback to SQLite if not provided
 SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./data/vaivi.db")
 
+# Ensure SQLAlchemy uses psycopg2-binary instead of defaulting to psycopg (v3)
+if SQLALCHEMY_DATABASE_URL.startswith("postgres://"):
+    SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace("postgres://", "postgresql+psycopg2://", 1)
+elif SQLALCHEMY_DATABASE_URL.startswith("postgresql://"):
+    SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
+
 # SQLite requires specific connect args, PostgreSQL does not
 connect_args = {}
 if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):

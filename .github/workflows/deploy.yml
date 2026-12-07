@@ -28,7 +28,7 @@ jobs:
             git pull origin main
             
             # Rebuild and restart the Docker containers in detached mode
-            sudo docker-compose up -d --build
+            sudo docker compose up -d --build
             
             # Optional: Clean up old unused Docker images to free up space
             sudo docker image prune -f
