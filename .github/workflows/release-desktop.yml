@@ -1,0 +1,51 @@
+name: Release Desktop App
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm install
+
+      - name: Build and sign Tauri desktop installer
+        working-directory: desktop
+        run: node build.cjs
+
+      - name: Read app version
+        id: version
+        shell: pwsh
+        run: |
+          $ver = (Get-Content desktop/src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          echo "tag=v$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Vaivi ${{ steps.version.outputs.tag }}
+          files: |
+            desktop/src-tauri/target/release/bundle/nsis/Vaivi_*_x64-setup.exe
+            desktop/src-tauri/target/release/bundle/nsis/Vaivi_*_x64-setup.exe.sig
+            desktop/latest.json
+          generate_release_notes: true
