@@ -6,8 +6,9 @@ A cross-platform AI system that understands your screen, processes voice and tex
 
 ## 🔗 Links
 
-* **Live Web App**: https://vaivi.vercel.app
-* **Windows App Download**: https://vaivi.vercel.app/download
+* **Live Web App**: https://vaivi.vaivitechnologies.app
+* **Windows App Download**: https://vaivi.vaivitechnologies.app/download
+* **Vaivi Technologies**: https://vaivitechnologies.app
 * **Demo Video (90s)**: https://youtu.be/SGj-_pTr8qg
 * **GitHub**: https://github.com/aravind7979/Vaivi
 
