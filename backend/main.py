@@ -9,7 +9,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
-import google.generativeai as genai
 from dotenv import load_dotenv
 from PIL import Image
 from sqlalchemy.orm import Session
@@ -19,7 +18,9 @@ from database import engine, get_db
 import models
 import auth
 from core.orchestrator import route_and_answer, route_and_answer_stream
+from core.planner import plan_task
 from core.memory import get_recent_memory, save_message, get_long_term_memories
+from rag.rag_retriever import get_retriever
 from tasks import generate_chat_title_task, extract_memory_task
 
 # Feature flag for local title generation
@@ -42,16 +43,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 🔥 Configure Gemini
+# Gemini API Key check
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-
 if not GEMINI_API_KEY:
     print("WARNING: GEMINI_API_KEY not found in environment")
-
-genai.configure(api_key=GEMINI_API_KEY)
-
-vision_model = genai.GenerativeModel('gemini-3.5-flash-lite')
-text_model = genai.GenerativeModel('gemini-3.5-flash-lite')
 
 @app.get("/api/health")
 async def health_check(db: Session = Depends(get_db)):
@@ -186,6 +181,15 @@ def _maybe_queue_memory(user_id: int, query_text: str):
         except Exception as e:
             print(f"Memory extraction queuing failed: {e}")
 
+def _compute_query_vector_once(query_text: str):
+    """Embeds the query once only when RAG/semantic lookup is actually useful."""
+    if not query_text or not query_text.strip():
+        return None
+    plan = plan_task({"user_query": query_text})
+    if not plan.get("requires_rag"):
+        return None
+    return get_retriever().embed_text(query_text)
+
 @app.post("/api/ask")
 async def ask_assistant(request: AskRequest, db: Session = Depends(get_db), current_user: models.User = Depends(auth.get_current_user)):
     if not GEMINI_API_KEY:
@@ -203,11 +207,12 @@ async def ask_assistant(request: AskRequest, db: Session = Depends(get_db), curr
             _maybe_queue_title(chat, request.query)
 
     try:
-        ltm = get_long_term_memories(db, current_user.id, request.query)
+        q_vec = _compute_query_vector_once(request.query)
+        ltm = get_long_term_memories(db, current_user.id, request.query, query_vector=q_vec)
         if request.context and request.context.strip():
             ltm = [f"User custom instruction: {request.context.strip()}"] + ltm
 
-        result = route_and_answer(request.query, screenshot_base64=None, db_messages=recent_msgs, long_term_memories=ltm)
+        result = route_and_answer(request.query, screenshot_base64=None, db_messages=recent_msgs, long_term_memories=ltm, query_vector=q_vec)
         ai_text = result["response"]
 
         if chat:
@@ -248,8 +253,9 @@ async def chat_with_media(
             image_bytes = await files[0].read()
             screenshot_base64 = base64.b64encode(image_bytes).decode('utf-8')
 
-        ltm = get_long_term_memories(db, current_user.id, query)
-        result = route_and_answer(query or "Analyze this screen", screenshot_base64=screenshot_base64, db_messages=recent_msgs, long_term_memories=ltm)
+        q_vec = _compute_query_vector_once(query)
+        ltm = get_long_term_memories(db, current_user.id, query, query_vector=q_vec)
+        result = route_and_answer(query or "Analyze this screen", screenshot_base64=screenshot_base64, db_messages=recent_msgs, long_term_memories=ltm, query_vector=q_vec)
         ai_text = result["response"]
 
         if chat:
@@ -292,14 +298,15 @@ async def chat_stream(
             screenshot_base64 = base64.b64encode(image_bytes).decode('utf-8')
 
     effective_query = query.strip() or "Analyze what is on my screen and help me."
-    ltm = get_long_term_memories(db, current_user.id, effective_query)
+    q_vec = _compute_query_vector_once(query.strip())
+    ltm = get_long_term_memories(db, current_user.id, effective_query, query_vector=q_vec)
     if context and context.strip():
         ltm = [f"User custom instruction: {context.strip()}"] + ltm
 
     def event_generator():
         full_response = ""
         debug_metrics = {}
-        for event in route_and_answer_stream(effective_query, screenshot_base64=screenshot_base64, db_messages=recent_msgs, long_term_memories=ltm):
+        for event in route_and_answer_stream(effective_query, screenshot_base64=screenshot_base64, db_messages=recent_msgs, long_term_memories=ltm, query_vector=q_vec):
             if event["type"] == "token":
                 yield f"data: {json.dumps({'token': event['text']})}\n\n"
             elif event["type"] == "done":

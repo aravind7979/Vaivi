@@ -54,29 +54,34 @@ def save_message(db, chat_id, user_id, role, content):
         
     return new_msg
 
-def get_long_term_memories(db, user_id, user_query=None):
+def get_long_term_memories(db, user_id, user_query=None, query_vector=None):
     """
     Hybrid Retrieval:
-    1. Always load Core Identity Facts (Importance >= 9) via SQLite.
-    2. Load Contextual Facts via FAISS Semantic Search if user_query is provided.
+    1. Always load Core Identity Facts (Importance >= 9) via SQL.
+    2. Load Contextual Facts via Qdrant Semantic Search if user_query has meaningful length.
     """
-    # 1. SQLite Direct Lookup for Core Facts
     core_memories = db.query(models.LongTermMemory).filter(
         models.LongTermMemory.user_id == user_id,
         models.LongTermMemory.importance >= 9
     ).all()
-    
+
     memory_texts = [m.memory_text for m in core_memories]
-    
-    # 2. FAISS Semantic Search for Contextual Facts
-    if user_query:
+
+    if user_query and len(user_query.strip().split()) >= 2:
         retriever = get_retriever()
-        semantic_results = retriever.retrieve(user_query, top_k=3, threshold=1.5, filter_type="memory", user_id=user_id)
+        semantic_results = retriever.retrieve(
+            user_query,
+            top_k=3,
+            threshold=1.35,
+            filter_type="memory",
+            user_id=user_id,
+            query_vector=query_vector,
+        )
         for res in semantic_results:
             text = res["text"]
-            if text not in memory_texts: # Deduplicate
+            if text not in memory_texts:
                 memory_texts.append(text)
-                
+
     return memory_texts
 
 def extract_and_save_memory_local(db, user_id, user_message):

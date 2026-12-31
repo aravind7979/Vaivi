@@ -1,16 +1,20 @@
 import os
 import json
 import uuid
+import sys
 from dotenv import load_dotenv
+from google.genai import types
 from qdrant_client import QdrantClient
 from qdrant_client.http import models as qmodels
-from sentence_transformers import SentenceTransformer
+
+# Allow running directly as `python rag/ingest.py` from `backend/`
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from core.gemini_client import get_gemini_client
+from rag.rag_retriever import COLLECTION_NAME, EMBEDDING_DIM, EMBEDDING_MODEL, normalize_vector
 
 load_dotenv()
 
 KNOWLEDGE_DIR = os.path.join(os.path.dirname(__file__), "..", "knowledge")
-COLLECTION_NAME = "memories"
-MODEL_NAME = "all-MiniLM-L6-v2"
 
 
 def chunk_text(text, chunk_size=300, overlap=50):
@@ -26,20 +30,19 @@ def chunk_text(text, chunk_size=300, overlap=50):
 def ingest():
     qdrant_url = os.getenv("QDRANT_URL")
     qdrant_api_key = os.getenv("QDRANT_API_KEY")
-    if not qdrant_url:
-        print("Error: QDRANT_URL is not set in environment.")
+    gemini = get_gemini_client()
+
+    if not qdrant_url or not gemini:
+        print("Error: QDRANT_URL and GEMINI_API_KEY must be set in environment.")
         return
 
-    print("Loading embedding model...")
-    model = SentenceTransformer(MODEL_NAME)
-    client = QdrantClient(url=qdrant_url, api_key=qdrant_api_key)
+    client = QdrantClient(url=qdrant_url, api_key=qdrant_api_key, timeout=10.0)
 
     if not client.collection_exists(COLLECTION_NAME):
-        embedding_dim = model.get_sentence_embedding_dimension()
         client.create_collection(
             collection_name=COLLECTION_NAME,
             vectors_config=qmodels.VectorParams(
-                size=embedding_dim,
+                size=EMBEDDING_DIM,
                 distance=qmodels.Distance.EUCLID,
             ),
         )
@@ -88,24 +91,32 @@ def ingest():
         print("No documents found to ingest.")
         return
 
-    print(f"Computing embeddings for {len(docs)} chunks...")
-    embeddings = model.encode(docs, show_progress_bar=True, convert_to_numpy=True)
+    print(f"Embedding {len(docs)} chunks via {EMBEDDING_MODEL}...")
+    batch_size = 50
+    total = 0
 
-    # Deterministic UUID5 per (source, chunk_index) makes re-running ingest idempotent
-    points = [
-        qmodels.PointStruct(
-            id=str(uuid.uuid5(uuid.NAMESPACE_DNS, f"{meta['source']}:{meta['chunk_index']}")),
-            vector=embeddings[idx].tolist(),
-            payload=meta,
+    for start in range(0, len(docs), batch_size):
+        batch_docs = docs[start:start + batch_size]
+        batch_meta = metadata[start:start + batch_size]
+
+        res = gemini.models.embed_content(
+            model=EMBEDDING_MODEL,
+            contents=batch_docs,
+            config=types.EmbedContentConfig(output_dimensionality=EMBEDDING_DIM),
         )
-        for idx, meta in enumerate(metadata)
-    ]
 
-    batch_size = 100
-    for start in range(0, len(points), batch_size):
-        client.upsert(collection_name=COLLECTION_NAME, points=points[start:start + batch_size])
+        points = [
+            qmodels.PointStruct(
+                id=str(uuid.uuid5(uuid.NAMESPACE_DNS, f"{meta['source']}:{meta['chunk_index']}")),
+                vector=normalize_vector(list(res.embeddings[idx].values)),
+                payload=meta,
+            )
+            for idx, meta in enumerate(batch_meta)
+        ]
+        client.upsert(collection_name=COLLECTION_NAME, points=points)
+        total += len(points)
 
-    print(f"Successfully ingested {len(points)} knowledge chunks into Qdrant Cloud.")
+    print(f"Successfully ingested {total} knowledge chunks into Qdrant Cloud.")
 
 
 if __name__ == "__main__":

@@ -59,7 +59,7 @@ User Trigger (Alt+V)
 * **Orchestration**: Containerized the entire backend stack (Gateway, API, Workers) using **Docker Compose**.
 * **Distributed Caching**: Implemented **Redis (Upstash)** for sub-millisecond session state, user profiles, and chat caching using Cache-Aside and Write-Through patterns.
 * **Asynchronous Workers**: Built a robust **Celery** + Redis Message Queue pipeline to offload heavy AI operations (like vector embedding extraction), ensuring a non-blocking and highly responsive API.
-* **Managed Data & Vectors**: Migrated local SQLite and local FAISS indexes to managed **AWS RDS PostgreSQL** and remote **Qdrant Cloud** for true horizontal scalability.
+* **Managed Data & Vectors**: Migrated local SQLite and local FAISS indexes to managed **PostgreSQL (Neon / AWS RDS)** and remote **Qdrant Cloud** for true horizontal scalability.
 * **Gateway Layer**: Designed an **Nginx** reverse proxy to handle request routing and shield internal microservices.
 
 ### Multimodal AI Pipeline
@@ -88,10 +88,10 @@ User Trigger (Alt+V)
 
 ## 🛠️ Tech Stack
 
-* **Infrastructure**: AWS EC2, AWS RDS (PostgreSQL), Docker, Docker Compose, Nginx, GitHub Actions
+* **Infrastructure**: AWS EC2, PostgreSQL (Neon / AWS RDS), Docker, Docker Compose, Nginx, GitHub Actions
 * **Backend**: Python, FastAPI, Celery, Upstash Redis, Qdrant Cloud
 * **Frontend/Desktop**: HTML/Vanilla CSS/JS, Tauri (Rust), Vercel
-* **AI/LLM**: Google Gemini API, Sentence Transformers (MiniLM)
+* **AI/LLM**: Google Gemini API (`gemini-3.5-flash-lite`, `gemini-embedding-001`)
 * **Architecture**: Stateless Distributed Microservices, Asynchronous Message Queues, Multimodal RAG
 
 ---

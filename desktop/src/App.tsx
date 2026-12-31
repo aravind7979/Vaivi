@@ -50,7 +50,7 @@ function App() {
       }
 
       // 2. Send to AWS FastAPI backend
-      const backendRes = await fetch("http://65.1.177.3/api/analyze-screen", {
+      const backendRes = await fetch("http://3.1.167.240/api/analyze-screen", {
         method: "POST",
         body: formData,
       });
@@ -74,7 +74,7 @@ function App() {
   const askText = async (text: string) => {
     setLoading(true);
     try {
-      const backendRes = await fetch("http://65.1.177.3/api/ask", {
+      const backendRes = await fetch("http://3.1.167.240/api/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: text }),
