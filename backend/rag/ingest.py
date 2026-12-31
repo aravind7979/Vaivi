@@ -1,9 +1,11 @@
 import os
 import json
+import time
 import uuid
 import sys
 from dotenv import load_dotenv
 from google.genai import types
+from google.genai.errors import ClientError
 from qdrant_client import QdrantClient
 from qdrant_client.http import models as qmodels
 
@@ -91,19 +93,31 @@ def ingest():
         print("No documents found to ingest.")
         return
 
-    print(f"Embedding {len(docs)} chunks via {EMBEDDING_MODEL}...")
-    batch_size = 50
+    print(f"Embedding {len(docs)} chunks via {EMBEDDING_MODEL} (rate-limited batches for Free Tier)...")
+    batch_size = 15
     total = 0
 
     for start in range(0, len(docs), batch_size):
         batch_docs = docs[start:start + batch_size]
         batch_meta = metadata[start:start + batch_size]
 
-        res = gemini.models.embed_content(
-            model=EMBEDDING_MODEL,
-            contents=batch_docs,
-            config=types.EmbedContentConfig(output_dimensionality=EMBEDDING_DIM),
-        )
+        # Retry automatically if Gemini Free Tier 30k TPM limit is hit
+        res = None
+        for attempt in range(4):
+            try:
+                res = gemini.models.embed_content(
+                    model=EMBEDDING_MODEL,
+                    contents=batch_docs,
+                    config=types.EmbedContentConfig(output_dimensionality=EMBEDDING_DIM),
+                )
+                break
+            except ClientError as e:
+                if "429" in str(e) and attempt < 3:
+                    wait_sec = 45
+                    print(f"Rate limit (429) hit on batch {start // batch_size + 1}; waiting {wait_sec}s...")
+                    time.sleep(wait_sec)
+                else:
+                    raise
 
         points = [
             qmodels.PointStruct(
@@ -115,6 +129,10 @@ def ingest():
         ]
         client.upsert(collection_name=COLLECTION_NAME, points=points)
         total += len(points)
+        print(f"Uploaded {total}/{len(docs)} chunks...")
+
+        if start + batch_size < len(docs):
+            time.sleep(15)
 
     print(f"Successfully ingested {total} knowledge chunks into Qdrant Cloud.")
 
